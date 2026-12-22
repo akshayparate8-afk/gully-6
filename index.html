@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<!-- Written by seal.js. Run "node seal.js" after every edit or the browser will refuse to run the page. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-L943r+bGBgmW5Bde4q7hYOk5GlvaWs9VeF+jzAPzwP0='; style-src 'sha256-P6M2miUGCtC5pmA0OUtjYE07IWEakOed4JYPXhvCL60='; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Gully 6: beat my six balls</title>
+<meta name="description" content="Six balls. Same six your friend faced. Mind aunty's window.">
+<meta property="og:title" content="Gully 6: can you beat my score?">
+<meta property="og:description" content="Six balls. Same six your friend faced. Mind aunty's window.">
+<meta name="theme-color" content="#12355b">
+<style>
+:root{--ink:#12263f;--blue:#12355b;--yellow:#ffc928;--cream:#fff6df;--red:#d63a2f;--green:#128a5b}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--blue);color:var(--ink);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+[hidden]{display:none!important}
+#hud{position:fixed;top:0;left:0;right:0;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;pointer-events:none;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--blue);color:var(--cream)}
+#score{font-size:34px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+#target{font-size:13px;margin-top:3px;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.balls{display:flex;gap:5px}
+.ball{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;
+  background:#ffffff24;color:var(--cream)}
+.ball.r{background:var(--cream);color:var(--ink)}.ball.b{background:var(--yellow);color:var(--ink)}.ball.w{background:var(--red);color:#fff}
+#mute{pointer-events:auto;min-width:44px;height:44px;border:0;background:none;color:var(--cream);font:600 13px system-ui;cursor:pointer}
+#call{position:fixed;left:0;right:0;top:19%;text-align:center;pointer-events:none;padding:0 16px}
+#call b{display:inline-block;background:var(--yellow);color:var(--ink);font-size:36px;font-weight:900;line-height:1.05;padding:8px 18px;border-radius:6px}
+#call.out b{background:var(--red);color:#fff}
+#call span{display:table;margin:6px auto 0;background:var(--ink);color:var(--cream);padding:5px 12px;border-radius:6px;font-size:16px}
+.screen{position:fixed;inset:0;display:flex;align-items:flex-end;justify-content:center;background:#0b1c3180;overflow:auto}
+.card{width:100%;max-width:440px;background:var(--cream);border-radius:18px 18px 0 0;padding:24px 20px calc(22px + env(safe-area-inset-bottom));user-select:text}
+@media(min-height:700px) and (min-width:500px){.screen{align-items:center}.card{border-radius:18px}}
+h1{margin:0 0 8px;font-size:34px;font-weight:900;line-height:1.05;letter-spacing:-.02em;overflow-wrap:anywhere;text-wrap:balance}
+p{margin:0 0 14px;font-size:17px;line-height:1.4;overflow-wrap:anywhere}
+ul{margin:0 0 18px;padding:0;list-style:none;font-size:16px;line-height:1.35}
+li{padding:8px 0;border-top:1px solid #12263f22}
+button.main,button.alt{width:100%;min-height:54px;border:0;border-radius:12px;font:800 18px system-ui;cursor:pointer;margin-top:10px}
+button.main{background:var(--blue);color:#fff}button.main.wa{background:var(--green)}
+button.alt{background:#12263f14;color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+label{display:block;font-size:14px;font-weight:600;margin:16px 0 6px}
+input{width:100%;height:50px;border:2px solid #12263f55;border-radius:12px;padding:0 14px;font:600 17px system-ui;background:#fff;color:var(--ink)}
+.row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #12263f22}
+.row .who{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .tot{font-size:24px;font-weight:900;min-width:38px;text-align:right;font-variant-numeric:tabular-nums}
+.row .ball{width:25px;height:25px;font-size:13px}.row .ball.r{background:#12263f1c}
+.row .balls{gap:3px}
+#note{min-height:20px;margin:10px 0 0;font-size:14px;text-align:center}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Cricket game. Tap when the ball reaches the bat."></canvas>
+<div id="hud" hidden>
+  <div><div id="score">0</div><div id="target"></div></div>
+  <div class="balls" id="hudBalls"></div>
+  <button id="mute" type="button">Mute</button>
+</div>
+<div id="call" hidden role="status"><b></b><span></span></div>
+
+<div class="screen" id="start"><div class="card">
+  <h1 id="startTitle"></h1><p id="startText"></p>
+  <ul>
+    <li><b>Tap as the ball reaches you.</b> Better timing, more runs.</li>
+    <li><b>Tap left or right</b> to choose where the ball goes.</li>
+    <li><b>Perfect hits go for six,</b> unless they smash aunty's window. That's out.</li>
+    <li><b>Every wicket costs 5 runs.</b> You still face all six balls.</li>
+  </ul>
+  <button class="main" id="play" type="button">Start batting</button>
+</div></div>
+
+<div class="screen" id="end" hidden><div class="card">
+  <h1 id="endTitle"></h1><p id="endText"></p>
+  <div id="rows"></div>
+  <label for="name">Your name, as friends will see it</label>
+  <input id="name" maxlength="16" autocomplete="nickname" placeholder="Your name">
+  <button class="main wa" id="share" type="button">Challenge on WhatsApp</button>
+  <button class="alt" id="copy" type="button">Copy challenge link</button>
+  <button class="alt" id="again" type="button">Play six new balls</button>
+  <div id="note" role="status"></div>
+</div></div>
+
+<script>
+(() => { 'use strict';   // PRIVATE-START: keeps game state out of the browser console
+/* =====================================================================
+   1. RULES. Pure functions: no drawing, no clock, no Math.random.
+   The same seed always gives the same six balls. Review this first.
+   ===================================================================== */
+const Rules = (() => {
+  const SLOTS = [-8, -4, 0, 4, 8];   // five directions, in metres across the far wall
+  const MAX_AIM = 9.5;
+  const COVER = 1.7;                 // how wide one fielder covers
+  const WINDOW_HALF = 1.5;
+  const WICKET = 5;                  // runs lost per wicket
+  // Largest timing error, in ms, for each quality of hit. Main difficulty knob.
+  const TIMING = { perfect: 26, good: 62, okay: 110, edge: 175 };
+
+  const TYPES = [
+    { name: 'Quick one',   ms: 760,  bounce: 6,   height: .9,  turn: .15 },
+    { name: 'Good length', ms: 930,  bounce: 5,   height: .75, turn: .15 },
+    { name: 'Spinner',     ms: 1180, bounce: 5,   height: .7,  turn: .7 },
+    { name: 'Slower ball', ms: 1400, bounce: 7,   height: .85, turn: .1 },
+    { name: 'Yorker',      ms: 820,  bounce: 1.6, height: .25, turn: .05 },
+  ];
+
+  // Small seeded random number generator (mulberry32).
+  function rng(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function makeOver(seed) {
+    const rand = rng(seed);
+    return Array.from({ length: 6 }, (_, i) => {
+      const pace = i >= 4 ? .88 : 1;                 // the last two balls are quicker
+      const type = TYPES[Math.floor(rand() * TYPES.length)];
+      // Shuffle directions: up to 3 get fielders, 1 gets the window, at least 1 stays clear.
+      const order = SLOTS.slice();
+      for (let a = order.length - 1; a > 0; a--) {
+        const b = Math.floor(rand() * (a + 1));
+        [order[a], order[b]] = [order[b], order[a]];
+      }
+      const count = rand() < .6 ? 3 : 2;
+      const line = (rand() - .5) * .7;               // where the ball ends up, 0 = middle stump
+      const side = rand() < .5 ? -1 : 1;
+      return {
+        name: type.name,
+        ms: Math.round(type.ms * pace * (.94 + rand() * .12)),
+        bounce: type.bounce, height: type.height,
+        line, pitchX: line + side * type.turn,
+        fielders: order.slice(0, count).map(x => ({ x, z: 18 + rand() * 8 })),
+        window: order[3],
+      };
+    });
+  }
+
+  // aim: metres across the far wall. error: ms from ideal (negative = early), null = no swing.
+  function judge(ball, aim, error) {
+    const off = error === null ? Infinity : Math.abs(error);
+    if (off > TIMING.edge) {
+      return Math.abs(ball.line) < .17
+        ? { code: 'W', how: 'bowled', x: 0 } : { code: '0', how: 'missed', x: 0 };
+    }
+    // Early drags the ball left, late slices it right.
+    const x = Math.max(-MAX_AIM, Math.min(MAX_AIM, aim)) + error / 70;
+    const fielder = ball.fielders.find(f => Math.abs(f.x - x) < COVER) || null;
+    const hit = (code, how) => ({ code, how, x, fielder });
+    if (off <= TIMING.perfect) return Math.abs(ball.window - x) < WINDOW_HALF ? hit('W', 'window') : hit('6', 'six');
+    if (off <= TIMING.good)    return fielder ? hit('1', 'stopped') : hit('4', 'four');
+    if (off <= TIMING.okay)    return fielder ? hit('0', 'stopped') : hit('2', 'gap');
+    return fielder ? hit('W', 'caught') : hit('1', 'edge');
+  }
+
+  const total = codes => [...codes].reduce((s, c) => s + (c === 'W' ? -WICKET : +c), 0);
+
+  /* A challenge link carries the player's TAPS, never a score. Whoever opens it replays the
+     taps through judge(), so a score that the rules can't produce can't be claimed.
+     Each tap is 4 characters: aim in 10 cm steps and timing in whole ms. 0000 = no swing.
+     LINK_VERSION: raise it whenever TIMING, TYPES, makeOver or judge change, or old links
+     would replay to a different score. */
+  const LINK_VERSION = '2', LIMIT = TIMING.edge + 1, STEPS = 2 * LIMIT + 1;
+  function packTap(aim, error) {
+    const a = Math.round((Math.max(-MAX_AIM, Math.min(MAX_AIM, aim)) + MAX_AIM) * 10);
+    const e = Math.round(Math.max(-LIMIT, Math.min(LIMIT, error))) + LIMIT;
+    return (a * STEPS + e + 1).toString(36).padStart(4, '0');
+  }
+  function unpackTap(text) {   // null = impossible value, so reject the link
+    const n = parseInt(text, 36);
+    if (n === 0) return { aim: 0, error: null };
+    const a = Math.floor((n - 1) / STEPS), e = (n - 1) % STEPS;
+    return a > MAX_AIM * 20 ? null : { aim: a / 10 - MAX_AIM, error: e - LIMIT };
+  }
+  function replay(seed, taps) {
+    if (!/^[0-9a-z]{24}$/.test(taps)) return null;
+    const list = taps.match(/.{4}/g).map(unpackTap);
+    if (list.includes(null)) return null;
+    return makeOver(seed).map((ball, i) => judge(ball, list[i].aim, list[i].error).code).join('');
+  }
+  // Catches hand-edited links. It is NOT a secret: anyone who reads this code can recompute it.
+  function checksum(text) {
+    let a = 0x811c9dc5, b = 0x9e3779b9;
+    for (const ch of 'gully6|' + text) {
+      a = Math.imul(a ^ ch.codePointAt(0), 0x01000193); b = Math.imul(b ^ a ^ (b >>> 13), 0x5bd1e995);
+    }
+    return ((a ^ (a >>> 15)) >>> 0).toString(36) + ((b ^ (b >>> 15)) >>> 0).toString(36);
+  }
+  const cleanName = n => [...String(n || '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, '').trim()].slice(0, 16).join('');
+  const signed = (s, t, n, d) => checksum([LINK_VERSION, s, t, n, d].join('|'));
+  function encode({ seed, taps, name, depth }) {
+    const s = seed.toString(36), n = cleanName(name), d = String(depth);
+    return new URLSearchParams({ v: LINK_VERSION, s, t: taps, n, d, k: signed(s, taps, n, d) }).toString();
+  }
+  function decode(hash) {   // anything unexpected = not a challenge
+    if (String(hash).length > 600) return null;
+    const p = new URLSearchParams(String(hash).replace(/^#/, '')), get = k => p.get(k) || '';
+    const s = get('s'), t = get('t'), n = get('n'), d = get('d');
+    if (get('v') !== LINK_VERSION || !/^[0-9a-z]{1,7}$/.test(s) || !/^[1-9]\d{0,2}$/.test(d)) return null;
+    if (get('k') !== signed(s, t, n, d)) return null;
+    const seed = parseInt(s, 36), codes = seed > 0xffffffff ? null : replay(seed, t);
+    return codes && { seed, taps: t, codes, name: cleanName(n) || 'Your friend', depth: +d };
+  }
+  return { makeOver, judge, total, encode, decode, replay, packTap, unpackTap, cleanName, TIMING, MAX_AIM };
+})();
+
+/* =====================================================================
+   2. SETTINGS, STORAGE, TRACKING
+   ===================================================================== */
+const ANALYTICS_URL = '';  // Empty = nothing is sent anywhere. Set before the week 3 test.
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem('gully6.' + k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('gully6.' + k, JSON.stringify(v)); } catch {} },
+};
+const played = () => { const p = store.get('played', []); return Array.isArray(p) ? p.filter(x => x && typeof x.taps === 'string') : []; };
+function track(event, data = {}) {
+  if (ANALYTICS_URL && navigator.sendBeacon) navigator.sendBeacon(ANALYTICS_URL, JSON.stringify({ event, ...data }));
+}
+const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
+
+/* =====================================================================
+   3. SOUND. Synthesised, so there are no audio files to download.
+   ===================================================================== */
+let audio = null, muted = store.get('muted', false);
+function noise(sec, freq, vol, type = 'bandpass', delay = 0) {
+  if (!audio || muted) return;
+  const n = Math.ceil(audio.sampleRate * sec), buf = audio.createBuffer(1, n, audio.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 2;
+  const src = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain();
+  src.buffer = buf; f.type = type; f.frequency.value = freq; g.gain.value = vol;
+  src.connect(f).connect(g).connect(audio.destination); src.start(audio.currentTime + delay);
+}
+const sound = {
+  bat: q => { noise(.09, q === 'perfect' ? 1500 : 900, 1.6); noise(.05, 300, 1.2, 'lowpass'); },
+  bounce: () => noise(.06, 250, .7, 'lowpass'),
+  cheer: big => noise(big ? 1.5 : .8, 1100, big ? .55 : .3),
+  glass: () => [0, .05, .11, .2].forEach((t, i) => noise(.25, 3500 + i * 900, .7, 'highpass', t)),
+  wicket: () => { noise(.12, 600, 1.4); noise(.6, 350, .5, 'bandpass', .12); },
+};
+
+/* =====================================================================
+   4. GAME FLOW
+   Each ball: look -> runup -> bowl -> result. Times are in ms.
+   ===================================================================== */
+// Screens and touch panels add delay, so a tap that feels right registers late. Tune on real phones.
+const INPUT_DELAY = 40;
+const TIME = { look: 1000, runup: 800, result: 1750 };
+const TRIAL = { name: 'Trial ball', ms: 1400, bounce: 6, height: .8, line: .05, pitchX: .1,
+  fielders: [{ x: -4, z: 22 }, { x: 8, z: 24 }], window: 0 };
+const RESULT_TEXT = {
+  bowled: ['Bowled!', 'Minus 5'], caught: ['Caught!', 'Minus 5'], window: ["Aunty's window!", 'Out. Minus 5. Run.'],
+  missed: ['Missed', 'Dot ball'], six: ['SIX!', 'Over the roof'], four: ['FOUR!', 'Through the gap'],
+  gap: ['Two runs', 'Nearly timed'], edge: ['One run', 'Off the edge'],
+};
+let challenge = null;   // { seed, taps, codes, name, depth } when opened from a friend's link
+let game = null;        // current innings
+let last = null;        // finished innings, ready to share
+
+// Game clock that stops while the tab is hidden, so a phone call can't cost a wicket.
+let hiddenAt = null, lost = 0;
+const clock = () => (hiddenAt ?? performance.now()) - lost;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) hiddenAt ??= performance.now();
+  else if (hiddenAt !== null) { lost += performance.now() - hiddenAt; hiddenAt = null; }
+});
+
+function startInnings(seed) {
+  const firstTime = !store.get('seenTrial', false);
+  game = { seed, over: Rules.makeOver(seed), index: firstTime ? -1 : 0, codes: '', taps: '', phase: 'look', since: clock(),
+    swing: null, result: null, bounced: false, versus: challenge && challenge.seed === seed ? challenge : null };
+  $('start').hidden = $('end').hidden = true; $('hud').hidden = false;
+  track('start', { challenged: !!game.versus });
+  showLook(); updateHud();
+}
+const currentBall = () => game.index < 0 ? TRIAL : game.over[game.index];
+function setPhase(p, at) { game.phase = p; game.since = at; }
+function showLook() {
+  if (game.index < 0) say('Trial ball', 'Tap when the ring closes. This one is free.');
+  else {
+    const need = game.versus && Rules.total(game.versus.codes) + 1 - Rules.total(game.codes), left = 6 - game.index;
+    say(left === 1 ? 'Last ball' : 'Ball ' + (game.index + 1),
+      !game.versus ? (game.index ? `You're on ${Rules.total(game.codes)}` : 'Mind the window') : need > 0 ? `Need ${need} off ${left} to win` : "You're ahead. Don't get out.");
+  }
+}
+function say(big, small, out) {
+  $('call').hidden = false; $('call').className = out ? 'out' : '';
+  $('call').children[0].textContent = big; $('call').children[1].textContent = small;
+}
+
+function swing(clientX) {
+  if (!game || game.phase !== 'bowl' || game.swing) return;
+  const t = clock() - game.since, ball = currentBall();
+  if (t < ball.ms * .35) return;                 // ignore very early taps
+  // Judge the rounded tap that goes in the link, so replaying it always gives this result.
+  const tap = Rules.packTap(screenToAim(clientX), t - ball.ms - INPUT_DELAY), { aim, error } = Rules.unpackTap(tap);
+  const r = Rules.judge(ball, aim, error);
+  game.swing = { at: clock(), aim, error, tap };
+  if (r.how !== 'missed' && r.how !== 'bowled') {
+    sound.bat(Math.abs(error) <= Rules.TIMING.perfect ? 'perfect' : '');
+    finishBall(r);
+  }
+}
+function finishBall(r) {
+  // Start the shot from where the ball is on screen, so an early or late hit doesn't jump.
+  const from = ballAt(currentBall(), clock() - game.since);
+  game.result = { ...r, from }; setPhase('result', clock());
+  const out = r.code === 'W', runs = +r.code || 0;
+  let [big, small] = RESULT_TEXT[r.how] || (runs ? ['One run', 'Straight to a fielder'] : ['No run', 'Straight to a fielder']);
+  const err = game.swing && game.swing.error;
+  // Tell players how far off they were, so they can improve on the next ball.
+  if (typeof err === 'number') small += Math.abs(err) <= Rules.TIMING.perfect ? ' · perfect timing' : err < 0 ? ` · ${Math.round(-err)} ms early` : ` · ${Math.round(err)} ms late`;
+  if (game.index < 0) small = 'Trial ball. Doesn\'t count.';
+  else { game.codes += r.code; game.taps += game.swing ? game.swing.tap : '0000'; }
+  // Hold the verdict until the ball arrives.
+  const mine = game, wait = r.how === 'missed' || r.how === 'bowled' ? 80 : 520;
+  setTimeout(() => {
+    if (game !== mine || game.result?.from !== from) return;
+    say(big, small, out); updateHud();
+    if (r.how === 'window') sound.glass(); else if (out) sound.wicket();
+    if (runs >= 4) sound.cheer(runs === 6);
+    if (navigator.vibrate && (out || runs === 6)) try { navigator.vibrate(out ? [60, 40, 60] : 50); } catch {}
+  }, wait);
+}
+function tick() {
+  if (!game) return;
+  const t = clock() - game.since;
+  if (game.phase === 'look' && t > (game.index < 0 ? 2200 : TIME.look)) { $('call').hidden = true; setPhase('runup', clock()); }
+  else if (game.phase === 'runup' && t > TIME.runup) { setPhase('bowl', clock()); game.bounced = false; }
+  else if (game.phase === 'bowl') {
+    const b = currentBall();
+    if (!game.bounced && t > b.ms * bounceAt(b)) { game.bounced = true; sound.bounce(); }
+    if (t > b.ms + INPUT_DELAY + Rules.TIMING.edge + 10) finishBall(Rules.judge(b, 0, null));
+  } else if (game.phase === 'result' && t > TIME.result) nextBall();
+}
+function nextBall() {
+  if (game.index < 0) store.set('seenTrial', true);
+  game.index++; game.swing = game.result = null;
+  if (game.index >= 6) return endInnings();
+  setPhase('look', clock()); showLook();
+}
+function endInnings() {
+  const g = game; game = null;
+  last = { seed: g.seed, taps: g.taps, codes: g.codes, versus: g.versus };
+  // Remember it: only the first try at a set of balls counts.
+  store.set('played', [...played().filter(p => p.seed !== g.seed), { seed: g.seed, taps: g.taps }].slice(-60));
+  const saved = store.get('best', null), best = Number.isFinite(saved) ? saved : null, score = Rules.total(g.codes);
+  if (best === null || score > best) store.set('best', score);
+  track('finish', { score, challenged: !!g.versus });
+  showEnd(best);
+}
+
+/* =====================================================================
+   5. SCREENS AND SHARING
+   All names go in through textContent, never innerHTML.
+   ===================================================================== */
+function ballDots(codes, slots = 6) {
+  return Array.from({ length: slots }, (_, i) => {
+    const e = document.createElement('div'), c = codes[i];
+    e.className = 'ball' + (!c ? '' : c === 'W' ? ' w' : +c >= 4 ? ' b' : ' r'); e.textContent = c || ''; return e;
+  });
+}
+function updateHud() {
+  $('score').textContent = Rules.total(game.codes);
+  $('target').textContent = game.versus ? `${game.versus.name}: ${Rules.total(game.versus.codes)}` : '';
+  $('hudBalls').replaceChildren(...ballDots(game.codes));
+}
+function showStart() {
+  game = null; $('hud').hidden = $('call').hidden = $('end').hidden = true; $('start').hidden = false;
+  $('startTitle').textContent = challenge ? `${challenge.name} scored ${Rules.total(challenge.codes)}. Beat it.` : 'Six balls. How many runs?';
+  $('startText').textContent = challenge ? 'You get the same six balls, and only one try at them.' : 'Set a score, then dare a friend to beat it on the same six balls.';
+}
+function showEnd(oldBest) {
+  const mine = Rules.total(last.codes), v = last.versus, theirs = v && Rules.total(v.codes);
+  $('hud').hidden = $('call').hidden = $('start').hidden = true; $('end').hidden = false; $('note').textContent = '';
+  $('endTitle').textContent = !v ? `You scored ${mine}` : mine > theirs ? `You beat ${v.name}` : mine < theirs ? `${v.name} wins` : `Tied with ${v.name}`;
+  $('endText').textContent = v ? (mine === theirs ? 'Same balls, same score. Settle it with a new set.' : `By ${Math.abs(mine - theirs)} on the same six balls.`)
+    : oldBest !== null && oldBest !== undefined && mine > oldBest ? `Your best yet. It was ${oldBest}.` : 'Send these exact six balls to a friend.';
+  const row = (who, codes) => {
+    const r = document.createElement('div'), w = document.createElement('div'), b = document.createElement('div'), t = document.createElement('div');
+    r.className = 'row'; w.className = 'who'; b.className = 'balls'; t.className = 'tot';
+    w.textContent = who; b.append(...ballDots(codes)); t.textContent = Rules.total(codes); r.append(w, b, t); return r;
+  };
+  $('rows').replaceChildren(row('You', last.codes), ...(v ? [row(v.name, v.codes)] : []));
+  $('name').value = Rules.cleanName(store.get('name', ''));
+}
+function shareMessage() {
+  const name = Rules.cleanName($('name').value); store.set('name', name);
+  const v = last.versus, mine = Rules.total(last.codes), theirs = v && Rules.total(v.codes);
+  const link = location.href.split('#')[0] + '#' + Rules.encode({ ...last, name, depth: v ? v.depth + 1 : 1 });
+  const icons = [...last.codes].map(c => ({ 0: '⚪', 1: '1️⃣', 2: '2️⃣', 4: '4️⃣', 6: '6️⃣', W: '☝️' }[c])).join('');
+  const line = v && mine > theirs ? `I beat ${v.name} ${mine} to ${theirs} in Gully 6` : `I scored ${mine} off 6 balls in Gully 6`;
+  return { link, text: `🏏 ${line}\n${icons}\nSame 6 balls, one try. Beat me:\n${link}` };
+}
+$('share').onclick = () => {
+  const { text } = shareMessage(); track('share', { via: 'whatsapp', depth: last.versus ? last.versus.depth + 1 : 1 });
+  window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
+};
+$('copy').onclick = async () => {
+  const { text } = shareMessage(); track('share', { via: 'copy', depth: last.versus ? last.versus.depth + 1 : 1 });
+  try { await navigator.clipboard.writeText(text); $('note').textContent = 'Copied. Paste it to a friend.'; }
+  catch { prompt('Copy this message:', text); }
+};
+function unlockAudio() { try { audio ??= new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch {} }
+$('play').onclick = () => { unlockAudio(); startInnings(challenge ? challenge.seed : newSeed()); };
+$('again').onclick = () => { unlockAudio(); challenge = null; history.replaceState(null, '', location.href.split('#')[0]); startInnings(newSeed()); };
+$('mute').onclick = () => { muted = !muted; store.set('muted', muted); $('mute').textContent = muted ? 'Unmute' : 'Mute'; };
+$('mute').textContent = muted ? 'Unmute' : 'Mute';
+
+function openLink() {
+  challenge = Rules.decode(location.hash);
+  if (challenge) track('open_challenge', { depth: challenge.depth });
+  const before = challenge && played().find(p => p.seed === challenge.seed);
+  const codes = before && Rules.replay(before.seed, before.taps);
+  if (codes) { game = null; last = { ...before, codes, versus: challenge }; showEnd(null); }  // already faced these balls
+  else showStart();
+}
+addEventListener('hashchange', openLink);
+
+/* =====================================================================
+   6. DRAWING. Metres in, pixels out. x = across, y = up, z = away from you.
+   ===================================================================== */
+const cv = $('c'), g2 = cv.getContext('2d');
+let W = 390, H = 844, S = 1, horizon = 300;
+const CAM_Z = -5, CAM_H = 3.2, FOCAL = 690, WALL = 34;
+function resize() {
+  const dpr = Math.min(devicePixelRatio || 1, 2), w = innerWidth, h = innerHeight;
+  cv.width = w * dpr; cv.height = h * dpr;
+  S = Math.min(w / 390, h / 740); W = w / S; H = h / S; horizon = H - 475;
+  g2.setTransform(dpr * S, 0, 0, dpr * S, 0, 0);
+}
+addEventListener('resize', resize);
+const P = (x, y, z) => { const k = FOCAL / (z - CAM_Z); return { x: W / 2 + x * k, y: horizon + (CAM_H - y) * k, k }; };
+const screenToAim = px => (px / S - W / 2) / P(0, 0, WALL).k;
+
+const bounceAt = b => (17 - b.bounce) / 16.4;           // fraction of the delivery before it bounces
+function ballAt(b, t) {
+  const u = t / b.ms, ub = bounceAt(b), z = 17 - 16.4 * u;
+  if (u < ub) { const p = u / ub, arc = (b.ms - 700) / 700; return { x: .3 + (b.pitchX - .3) * p, y: 2.1 * (1 - p * p) + arc * 4 * p * (1 - p), z }; }
+  const q = (u - ub) / (1 - ub); return { x: b.pitchX + (b.line - b.pitchX) * q, y: b.height * q * Math.max(.4, 2 - q), z };
+}
+function shotAt(r, t) {
+  const f = r.from, mix = (a, b, p) => a + (b - a) * p;
+  if (r.how === 'missed') return { x: f.x, y: .3, z: Math.max(-3.5, f.z - t / 60) };
+  if (r.how === 'bowled') return { x: f.x + t / 900, y: .2, z: Math.max(-1, f.z) };
+  let z = WALL, y = 0, peak = 0, ms = 750;
+  if (r.how === 'six') { z = 46; y = 13; peak = 9; ms = 1100; }
+  if (r.how === 'window') { y = 5; peak = 3; ms = 520; }
+  if (r.how === 'gap') { z = 25; ms = 900; }
+  if (r.how === 'edge') { z = 13; peak = 4; ms = 850; }
+  if (r.fielder && ['stopped', 'caught'].includes(r.how)) { z = r.fielder.z; ms = 520; if (r.how === 'caught') { y = 1.5; peak = 5; } }
+  const p = Math.min(1, t / ms), e = peak ? p : 1 - (1 - p) ** 2, tx = r.how === 'stopped' || r.how === 'caught' ? r.fielder.x : r.x;
+  return { x: mix(f.x, tx * z / WALL, e), y: mix(f.y, y, e) + peak * 4 * p * (1 - p) * .5 + (peak ? 0 : Math.abs(Math.sin(p * 9)) * .5 * (1 - p)), z: mix(f.z, z, e), done: p === 1 };
+}
+
+const rect = (x, y, w, h, c) => { g2.fillStyle = c; g2.fillRect(x, y, w, h); };
+const dot = (x, y, r, c) => { g2.fillStyle = c; g2.beginPath(); g2.arc(x, y, Math.max(.5, r), 0, 7); g2.fill(); };
+const line = (pts, w, c) => { g2.strokeStyle = c; g2.lineWidth = w; g2.lineCap = g2.lineJoin = 'round'; g2.beginPath(); pts.forEach(([x, y], i) => i ? g2.lineTo(x, y) : g2.moveTo(x, y)); g2.stroke(); };
+const quad = (pts, c) => { g2.fillStyle = c; g2.beginPath(); pts.forEach(p => g2.lineTo(p.x, p.y)); g2.fill(); };
+
+const HOUSES = [['#e98e6b', 9.5], ['#5fa8b8', 11.5], ['#f0c05a', 8.5], ['#d9738a', 10.5], ['#79b58b', 9], ['#8d86c9', 11], ['#efa35c', 9.5]];
+function drawScene(ball) {
+  const base = P(0, 0, WALL), k = base.k;
+  const sky = g2.createLinearGradient(0, 0, 0, base.y); sky.addColorStop(0, '#8fd0dc'); sky.addColorStop(1, '#fbe3b0');
+  rect(0, 0, W, base.y + 1, sky); rect(0, base.y, W, H, '#cf9c66');
+  const n = Math.ceil(W / (6 * k) / 2) + 1;
+  for (let i = -n; i <= n; i++) {
+    const [c, h] = HOUSES[(i + 70) % 7], x = W / 2 + (i * 6 - 3) * k, top = base.y - h * k;
+    rect(x, top, 6 * k + 1, h * k, c); rect(x, top, 6 * k + 1, 5, '#0003');
+    if (i % 2) { rect(x + 4 * k, top - 1.6 * k, 1.4 * k, 1.6 * k, '#2b3b4d'); }        // water tank
+    else line([[x + k, top], [x + k, top - 24], [x + k - 8, top - 20], [x + k + 8, top - 20]], 1.5, '#2b3b4d');
+    for (const [wx, wy] of [[.8, 7.4], [3.8, 7.4]]) rect(x + wx * k, base.y - wy * k, 1.3 * k, 1.2 * k, '#12263f44');
+    rect(x + 2.2 * k, base.y - 2.3 * k, 1.6 * k, 2.3 * k, '#12263f55');
+  }
+  // Pitch
+  quad([P(-1.3, 0, 18), P(1.3, 0, 18), P(1.3, 0, -1.6), P(-1.3, 0, -1.6)], '#e3bd88');
+  for (const z of [1.1, 16.8]) { const a = P(-1.3, 0, z), b = P(1.3, 0, z); line([[a.x, a.y], [b.x, b.y]], Math.max(1.5, a.k * .035), '#fff8'); }
+  if (ball) drawWindow(ball);
+}
+function drawWindow(ball) {
+  const p = P(ball.window, 5, WALL), w = 2.7 * p.k, h = 2.5 * p.k, x = p.x - w / 2, y = p.y - h / 2;
+  const broken = game && game.result && game.result.how === 'window' && clock() - game.since > 520;
+  rect(x - 5, y - 5, w + 10, h + 10, '#d63a2f'); rect(x, y, w, h, broken ? '#12263f' : '#fff3b8');
+  dot(p.x, y + h * .5, h * .2, '#7a4a2e'); dot(p.x, y + h * .32, h * .13, '#2a2320');                 // face, hair bun
+  g2.fillStyle = '#a3286b'; g2.beginPath(); g2.ellipse(p.x, y + h, w * .32, h * .3, 0, Math.PI, 0); g2.fill();
+  if (broken) for (let i = 0; i < 7; i++) line([[p.x, p.y], [p.x + Math.cos(i * .9) * w * .5, p.y + Math.sin(i * .9) * h * .5]], 1.5, '#fff');
+  rect(x - 5, y + h + 5, w + 10, 15, '#d63a2f');
+  g2.fillStyle = '#fff'; g2.font = '800 12px system-ui'; g2.textAlign = 'center'; g2.fillText('OUT', p.x, y + h + 17);
+}
+function person(x, z, shirt, o = {}) {
+  const p = P(x, 0, z), k = p.k, X = p.x, Y = p.y - (o.jump || 0) * k, st = o.stride || 0;
+  g2.fillStyle = '#0002'; g2.beginPath(); g2.ellipse(p.x, p.y, .5 * k, .12 * k, 0, 0, 7); g2.fill();
+  line([[X, Y - .85 * k], [X - (.17 + st) * k, Y]], .15 * k, '#26384f'); line([[X, Y - .85 * k], [X + (.17 + st) * k, Y]], .15 * k, '#26384f');
+  line([[X, Y - 1.3 * k], [X, Y - .9 * k]], .4 * k, shirt);
+  const a = o.arms ?? .5;   // 0 = down, 1 = up
+  for (const s of [-1, 1]) line([[X + s * .18 * k, Y - 1.4 * k], [X + s * .5 * k, Y - (1.4 + (a - .5) * 1.2) * k]], .11 * k, '#8a5636');
+  dot(X, Y - 1.72 * k, .17 * k, '#8a5636'); g2.fillStyle = '#1e1a18'; g2.beginPath(); g2.arc(X, Y - 1.75 * k, .18 * k, Math.PI, 0); g2.fill();
+}
+function drawBowler() {
+  let z = 21, stride = 0, arms = .3, jump = 0;
+  if (game) {
+    const t = clock() - game.since;
+    if (game.phase === 'runup') { const p = Math.min(1, t / TIME.runup); z = 21 - 3.5 * p; stride = Math.sin(p * 14) * .2; arms = .3 + p * .7; jump = p > .8 ? .25 * Math.sin((p - .8) * 5 * Math.PI) : 0; }
+    else if (game.phase !== 'look') { z = 17.2; arms = .2; }
+  }
+  person(-.5, z, '#d63a2f', { stride, arms, jump });
+}
+function drawBatter() {
+  const p = P(-.72, 0, .3), k = p.k, X = p.x, Y = p.y;
+  const s = game && game.swing ? Math.min(1, (clock() - game.swing.at) / 130) : 0;
+  g2.fillStyle = '#0002'; g2.beginPath(); g2.ellipse(X, Y, .55 * k, .1 * k, 0, 0, 7); g2.fill();
+  line([[X - .05 * k, Y - .85 * k], [X - .2 * k, Y - .04 * k]], .17 * k, '#26384f');
+  line([[X + .05 * k, Y - .85 * k], [X + .22 * k, Y - .04 * k]], .17 * k, '#26384f');
+  line([[X, Y - 1.32 * k], [X, Y - .92 * k]], .42 * k, '#12355b');
+  g2.fillStyle = '#ffc928'; g2.font = `900 ${.34 * k}px system-ui`; g2.textAlign = 'center'; g2.fillText('6', X, Y - .98 * k);
+  // Bat turns from raised behind the shoulder, down through the ball, to a follow-through.
+  const ang = -.9 + s * 3.4, hx = X + (.3 + .12 * s) * k, hy = Y - (1.12 - .1 * s) * k;
+  const bx = hx + Math.sin(ang) * .85 * k * (ang < 0 ? .4 : 1), by = hy - Math.cos(ang) * .85 * k;
+  line([[X - .15 * k, Y - 1.4 * k], [hx, hy]], .12 * k, '#8a5636'); line([[X + .15 * k, Y - 1.4 * k], [hx, hy]], .12 * k, '#8a5636');
+  const mx = hx + (bx - hx) * .3, my = hy + (by - hy) * .3;
+  line([[hx, hy], [mx, my]], .06 * k, '#3a2a20'); g2.lineCap = 'butt';
+  line([[mx, my], [bx, by]], .15 * k, '#f3dca8');
+  dot(X, Y - 1.72 * k, .18 * k, '#1e1a18');
+}
+function drawStumps() {
+  const t = game && game.result && game.result.how === 'bowled' ? Math.min(1, (clock() - game.since) / 300) : 0;
+  for (const i of [-1, 0, 1]) { const a = P(i * .11, 0, -.3), b = P(i * .11 + i * t * .5 + t * .1, .72 - t * .35, -.3); line([[a.x, a.y], [b.x, b.y]], 6, '#f8f0dc'); }
+}
+function drawBall() {
+  if (!game || !['bowl', 'result'].includes(game.phase)) return;
+  const t = clock() - game.since, r = game.result, b = game.phase === 'bowl' ? ballAt(currentBall(), t) : shotAt(r, t);
+  if (r && b.done && ['six', 'window'].includes(r.how)) return;
+  const p = P(b.x, b.y, b.z), sh = P(b.x, 0, b.z);
+  if (b.z < WALL) { g2.fillStyle = '#0003'; g2.beginPath(); g2.ellipse(sh.x, sh.y, .1 * sh.k, .035 * sh.k, 0, 0, 7); g2.fill(); }
+  const rad = Math.max(4.5, .085 * p.k); dot(p.x, p.y, rad + 1.5, '#12263f'); dot(p.x, p.y, rad, '#d8f03c');   // taped tennis ball
+}
+function drawRing() {   // timing help on the trial ball only
+  if (!game || game.index >= 0 || game.phase !== 'bowl' || game.swing) return;
+  const b = currentBall(), left = Math.max(0, 1 - (clock() - game.since) / b.ms), p = P(b.line, b.height, .6);
+  g2.lineWidth = 4; g2.strokeStyle = '#fff'; g2.beginPath(); g2.arc(p.x, p.y, 20, 0, 7); g2.stroke();
+  g2.strokeStyle = '#12355b'; g2.beginPath(); g2.arc(p.x, p.y, 20 + left * 120, 0, 7); g2.stroke();
+}
+function frame() {
+  tick();
+  const ball = game ? currentBall() : TRIAL, r = game && game.result;
+  drawScene(ball);
+  [...ball.fielders].sort((a, b) => b.z - a.z).forEach(f =>
+    person(f.x * f.z / WALL, f.z, '#128a5b', { arms: r && r.fielder === f && r.how === 'caught' ? 1 : .35 }));
+  drawBowler();
+  const behind = r && r.how !== 'missed' && r.how !== 'bowled';
+  if (behind) drawBall();
+  drawBatter(); drawStumps();
+  if (!behind) drawBall();
+  drawRing();
+  requestAnimationFrame(frame);
+}
+const isReal = e => e.isTrusted;   // false for taps faked by a script on the page
+cv.addEventListener('pointerdown', e => { e.preventDefault(); if (isReal(e)) swing(e.clientX); });
+let mouseX = null; addEventListener('pointermove', e => { mouseX = e.clientX; });
+addEventListener('keydown', e => { if (isReal(e) && e.code === 'Space' && game && !e.repeat) { e.preventDefault(); swing(mouseX ?? innerWidth / 2); } });
+
+resize(); openLink(); frame();
+})();   // PRIVATE-END
+</script>
+</body>
+</html>
