@@ -33,7 +33,7 @@ const parts = {
       out.edits = [link.replace(taps, taps.slice(0, 20) + '0001'), link.replace('d=2', 'd=3'), link.replace('A%26b', 'Bob'), link.replace(/s=\w+/, 's=abc'), link.replace(/&k=.*/, '')].map(Rules.decode);
       // Correct checksum but impossible contents
       out.forged = ['zzzz'.repeat(6), '0000', 'x'.repeat(5000), '<b>'].map(t => Rules.decode(Rules.encode({ seed: 5, taps: t, name: 'x', depth: 1 })));
-      out.bad = ['', '#v=2&s=zz', '#v=1&s=a&r=666666', '#v=2&s=__proto__', '#%', '#' + 'a'.repeat(1e5)].map(Rules.decode);
+      out.bad = ['', '#v=3&s=zz', '#v=1&s=a&r=666666', '#v=2&s=1yujo11&t=10x00f4a1bt7048c1bt20f4b&n=Ravi&d=1&k=1', '#v=3&s=__proto__', '#%', '#' + 'a'.repeat(1e5)].map(Rules.decode);
       const gauss = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
       const over = (s, sd) => Rules.total(Rules.makeOver(s).map(d => J(d, [-8, -4, 0, 4, 8].find(x => x !== d.window && !d.fielders.some(f => f.x === x)), gauss() * sd).code).join(''));
       out.sim = [30, 60, 100, 150].map(sd => { const a = []; let ties = 0;
@@ -41,6 +41,7 @@ const parts = {
         a.sort((x, y) => x - y); return { 'error sd ms': sd, p10: a[400], median: a[2000], p90: a[3600], 'ties %': Math.round(ties / 40) }; });
       return out; });
     assert.deepStrictEqual(R.cases, ['6six', 'Wwindow', '4four', '1stopped', '2gap', '0stopped', 'Wcaught', '1edge', 'Wbowled', '0missed']);
+    assert.strictEqual(await p.evaluate(() => Rules.total('W0W146') + Rules.total('WWWWWW')), 11, 'wickets must cost nothing');
     assert(R.same && R.clear && R.bad.every(x => x === null));
     assert(R.edits.every(x => x === null) && R.forged.every(x => x === null));
     const { codes, ...rest } = R.round; assert(/^[01246W]{6}$/.test(codes)); assert.deepStrictEqual(rest, { seed: 4294967295, taps: R.taps, name: 'A&b <i>', depth: 2 }); console.table(R.sim);

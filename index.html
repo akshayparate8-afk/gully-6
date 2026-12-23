@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <!-- Written by seal.js. Run "node seal.js" after every edit or the browser will refuse to run the page. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-L943r+bGBgmW5Bde4q7hYOk5GlvaWs9VeF+jzAPzwP0='; style-src 'sha256-P6M2miUGCtC5pmA0OUtjYE07IWEakOed4JYPXhvCL60='; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ZdesxQOCvbLUT03VCkEeGQTiI8yI2zjVM4uB/AExeVw='; style-src 'sha256-P6M2miUGCtC5pmA0OUtjYE07IWEakOed4JYPXhvCL60='; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Gully 6: beat my six balls</title>
 <meta name="description" content="Six balls. Same six your friend faced. Mind aunty's window.">
 <meta property="og:title" content="Gully 6: can you beat my score?">
@@ -67,7 +67,7 @@ input{width:100%;height:50px;border:2px solid #12263f55;border-radius:12px;paddi
     <li><b>Tap as the ball reaches you.</b> Better timing, more runs.</li>
     <li><b>Tap left or right</b> to choose where the ball goes.</li>
     <li><b>Perfect hits go for six,</b> unless they smash aunty's window. That's out.</li>
-    <li><b>Every wicket costs 5 runs.</b> You still face all six balls.</li>
+    <li><b>Getting out scores nothing,</b> but you still face all six balls.</li>
   </ul>
   <button class="main" id="play" type="button">Start batting</button>
 </div></div>
@@ -94,7 +94,6 @@ const Rules = (() => {
   const MAX_AIM = 9.5;
   const COVER = 1.7;                 // how wide one fielder covers
   const WINDOW_HALF = 1.5;
-  const WICKET = 5;                  // runs lost per wicket
   // Largest timing error, in ms, for each quality of hit. Main difficulty knob.
   const TIMING = { perfect: 26, good: 62, okay: 110, edge: 175 };
 
@@ -159,14 +158,14 @@ const Rules = (() => {
     return fielder ? hit('W', 'caught') : hit('1', 'edge');
   }
 
-  const total = codes => [...codes].reduce((s, c) => s + (c === 'W' ? -WICKET : +c), 0);
+  const total = codes => [...codes].reduce((s, c) => s + (c === 'W' ? 0 : +c), 0);   // a wicket scores nothing
 
   /* A challenge link carries the player's TAPS, never a score. Whoever opens it replays the
      taps through judge(), so a score that the rules can't produce can't be claimed.
      Each tap is 4 characters: aim in 10 cm steps and timing in whole ms. 0000 = no swing.
-     LINK_VERSION: raise it whenever TIMING, TYPES, makeOver or judge change, or old links
+     LINK_VERSION: raise it whenever TIMING, TYPES, makeOver, judge or total change, or old links
      would replay to a different score. */
-  const LINK_VERSION = '2', LIMIT = TIMING.edge + 1, STEPS = 2 * LIMIT + 1;
+  const LINK_VERSION = '3', LIMIT = TIMING.edge + 1, STEPS = 2 * LIMIT + 1;
   function packTap(aim, error) {
     const a = Math.round((Math.max(-MAX_AIM, Math.min(MAX_AIM, aim)) + MAX_AIM) * 10);
     const e = Math.round(Math.max(-LIMIT, Math.min(LIMIT, error))) + LIMIT;
@@ -255,7 +254,7 @@ const TIME = { look: 1000, runup: 800, result: 1750 };
 const TRIAL = { name: 'Trial ball', ms: 1400, bounce: 6, height: .8, line: .05, pitchX: .1,
   fielders: [{ x: -4, z: 22 }, { x: 8, z: 24 }], window: 0 };
 const RESULT_TEXT = {
-  bowled: ['Bowled!', 'Minus 5'], caught: ['Caught!', 'Minus 5'], window: ["Aunty's window!", 'Out. Minus 5. Run.'],
+  bowled: ['Bowled!', 'No run'], caught: ['Caught!', 'No run'], window: ["Aunty's window!", 'Out. No run. Hide.'],
   missed: ['Missed', 'Dot ball'], six: ['SIX!', 'Over the roof'], four: ['FOUR!', 'Through the gap'],
   gap: ['Two runs', 'Nearly timed'], edge: ['One run', 'Off the edge'],
 };
@@ -286,7 +285,7 @@ function showLook() {
   else {
     const need = game.versus && Rules.total(game.versus.codes) + 1 - Rules.total(game.codes), left = 6 - game.index;
     say(left === 1 ? 'Last ball' : 'Ball ' + (game.index + 1),
-      !game.versus ? (game.index ? `You're on ${Rules.total(game.codes)}` : 'Mind the window') : need > 0 ? `Need ${need} off ${left} to win` : "You're ahead. Don't get out.");
+      !game.versus ? (game.index ? `You're on ${Rules.total(game.codes)}` : 'Mind the window') : need > 0 ? `Need ${need} off ${left} to win` : "You're ahead. Keep going.");
   }
 }
 function say(big, small, out) {
